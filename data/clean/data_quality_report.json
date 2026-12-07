@@ -1,0 +1,9 @@
+{
+  "raw_rows_read": 60150,
+  "duplicates_removed": 263,
+  "missing_store_dropped": 164,
+  "invalid_quantity_dropped": 184,
+  "date_formats_normalized": 261,
+  "whitespace_trimmed": 174,
+  "clean_rows_written": 59539
+}

@@ -1,0 +1,6 @@
+store_id,store_name,city,region,store_size_sqm
+STR-01,Klaipėda Akropolis,Klaipėda,Vakarų,2800
+STR-02,Vilnius Ozas,Vilnius,Rytų,3600
+STR-03,Kaunas Mega,Kaunas,Vidurio,3100
+STR-04,Šiauliai Tilžė,Šiauliai,Šiaurės,1900
+STR-05,Panevėžys RYO,Panevėžys,Šiaurės,1750

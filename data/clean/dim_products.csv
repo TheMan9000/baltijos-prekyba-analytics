@@ -1,0 +1,49 @@
+product_id,product_name,category,unit_price,unit_cost
+SKU-1001,Belaidės ausinės Pro,Elektronika,350.19,282.78
+SKU-1002,Išmanusis laikrodis Fit,Elektronika,219.01,172.51
+SKU-1003,Powerbank 20000mAh,Elektronika,385.13,285.89
+SKU-1004,Bluetooth kolonėlė,Elektronika,441.18,353.52
+SKU-1005,USB-C Hub 8-in-1,Elektronika,271.89,219.42
+SKU-1006,Klaviatūra mechaninė,Elektronika,198.71,150.91
+SKU-1007,Pelė belaidė Ergonomic,Elektronika,129.55,102.36
+SKU-1008,"Planšetė 10.5""",Elektronika,353.96,267.42
+SKU-1009,Kavos aparatas Espresso,Buitinė technika,141.21,100.41
+SKU-1010,Oro gruzdintuvė 5L,Buitinė technika,291.4,224.19
+SKU-1011,Dulkių siurblys robotas,Buitinė technika,290.48,203.39
+SKU-1012,Elektrinis virdulys,Buitinė technika,171.76,129.58
+SKU-1013,Trintuvas KitchenMax,Buitinė technika,329.09,242.32
+SKU-1014,Lygintuvas garinis,Buitinė technika,108.65,82.61
+SKU-1015,Skrebučių keptuvė,Buitinė technika,301.11,213.68
+SKU-1016,Keptuvė nesvylanti 28cm,Namų apyvoka,57.2,31.86
+SKU-1017,Patalynės komplektas,Namų apyvoka,42.03,22.39
+SKU-1018,LED stalinė lempa,Namų apyvoka,33.2,19.08
+SKU-1019,Maisto dėžučių rinkinys,Namų apyvoka,58.45,33.21
+SKU-1020,Termosas 1L,Namų apyvoka,60.26,34.48
+SKU-1021,Rankšluosčių rinkinys,Namų apyvoka,51.46,32.18
+SKU-1022,Peilių komplektas 5vnt,Namų apyvoka,24.76,14.88
+SKU-1023,Kavos pupelės Arabica 1kg,Maistas ir gėrimai,4.98,3.57
+SKU-1024,Alyvuogių aliejus Extra Virgin,Maistas ir gėrimai,5.37,3.82
+SKU-1025,Ekologiška žalioji arbata,Maistas ir gėrimai,15.26,10.74
+SKU-1026,Riešutų mišinys 500g,Maistas ir gėrimai,10.35,7.44
+SKU-1027,Medus natūralus 700g,Maistas ir gėrimai,8.44,5.46
+SKU-1028,Baltyminis batonėlis 12vnt,Maistas ir gėrimai,15.49,10.52
+SKU-1029,Šokoladas juodasis 85%,Maistas ir gėrimai,6.67,4.45
+SKU-1030,Vitaminas D3+K2,Grožis ir sveikata,16.52,9.12
+SKU-1031,Veido kremas drėkinantis,Grožis ir sveikata,54.52,28.68
+SKU-1032,Elektrinis dantų šepetėlis,Grožis ir sveikata,34.62,18.06
+SKU-1033,Šampūnas natūralus 500ml,Grožis ir sveikata,47.77,24.48
+SKU-1034,Plaukų džiovintuvas Ionic,Grožis ir sveikata,19.54,11.47
+SKU-1035,Kūno losjonas,Grožis ir sveikata,23.51,13.24
+SKU-1036,Omega-3 kapsulės,Grožis ir sveikata,18.71,9.27
+SKU-1037,Jogos kilimėlis Pro,Sportas ir laisvalaikis,143.31,92.94
+SKU-1038,Hantelių rinkinys 2x5kg,Sportas ir laisvalaikis,113.48,72.68
+SKU-1039,Gertuvė sportinė 750ml,Sportas ir laisvalaikis,148.46,94.14
+SKU-1040,Kuprinė žygiams 30L,Sportas ir laisvalaikis,60.76,39.82
+SKU-1041,Fitneso gumų rinkinys,Sportas ir laisvalaikis,100.78,65.88
+SKU-1042,Šokdynė su skaitikliu,Sportas ir laisvalaikis,103.92,61.34
+SKU-1043,Džemperis medvilninis,Apranga,48.75,26.23
+SKU-1044,Sportiniai marškinėliai DryFit,Apranga,94.81,48.26
+SKU-1045,Striukė nuo lietaus,Apranga,25.0,13.88
+SKU-1046,Kojinių rinkinys 5 poros,Apranga,26.44,13.15
+SKU-1047,Kepurė žieminė vilnonė,Apranga,78.99,40.9
+SKU-1048,Laisvalaikio kelnės,Apranga,22.89,11.94

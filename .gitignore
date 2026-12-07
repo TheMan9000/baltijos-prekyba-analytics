@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+data/raw/
+data/retail_analytics.db
+.DS_Store

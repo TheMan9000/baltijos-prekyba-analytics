@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baltijos Prekyba — Pardavimų ir atsargų analitikos skydelis</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="./data/metrics.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #263449;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+    .container { max-width: 1360px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title-block h1 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; }
+    .title-block p { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 600;
+    }
+    .badge.green { background: rgba(52, 211, 153, 0.14); color: var(--green); border-color: rgba(52, 211, 153, 0.3); }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 4px; }
+    .filter-group label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    select, button.reset-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    select:focus, button.reset-btn:hover { outline: none; border-color: var(--accent); }
+    button.reset-btn { align-self: flex-end; background: var(--surface-2); font-weight: 600; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.55rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .kpi-value.accent { color: var(--accent); }
+    .kpi-value.green { color: var(--green); }
+    .kpi-value.red { color: var(--red); }
+    .kpi-value.amber { color: var(--amber); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 960px) { .charts-grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+    .card .card-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+    .chart-wrap { position: relative; height: 280px; }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 1024px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    td.num, th.num { text-align: right; }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+
+    .insight-item {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 0.87rem;
+    }
+    .insight-item.danger { border-left-color: var(--red); }
+    .insight-item.warn { border-left-color: var(--amber); }
+    .insight-item.good { border-left-color: var(--green); }
+    .insight-item > strong { display: block; margin-bottom: 3px; color: var(--text); }
+    .insight-item span { color: #cbd5e1; }
+    .insight-item span strong { color: var(--text); }
+
+    /* AI Analyst Panel */
+    .ai-panel {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.98), rgba(23, 37, 84, 0.72));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.45);
+    }
+    .ai-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ai-title { display: flex; align-items: center; gap: 10px; }
+    .ai-title h2 { font-size: 1.08rem; font-weight: 700; color: #f8fafc; margin: 0; }
+    .ai-pill {
+      font-size: 0.72rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.18);
+      color: #c4b5fd;
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      font-weight: 600;
+    }
+    .ai-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .ai-chip {
+      background: rgba(15, 23, 42, 0.65);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ai-chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+    .ai-input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+    .ai-input-row input {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+    .ai-input-row input:focus { outline: none; border-color: var(--accent); }
+    .ai-btn {
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ai-btn:hover { opacity: 0.92; }
+    .ai-btn.secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 0.78rem;
+    }
+    .ai-output {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 0.89rem;
+      color: #e2e8f0;
+      line-height: 1.55;
+    }
+    .ai-output ul { margin-top: 6px; padding-left: 18px; }
+    .ai-output li { margin-bottom: 5px; }
+    .ai-settings {
+      display: none;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+    }
+    .ai-settings.open { display: block; }
+    .ai-settings-grid { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 8px; }
+    .ai-settings input, .ai-settings select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    footer {
+      margin-top: 22px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-block">
+      <h1>Baltijos Prekyba — Pardavimų ir atsargų analitika</h1>
+      <p>Mažmeninės prekybos tinklo (5 miestai, 2024–2025 m.) SQL, Python ETL ir BI portfelio projektas · Autorius: <strong>Laurynas Staškevičius</strong></p>
+      <div class="badge-row">
+        <span class="badge">PostgreSQL / SQL CTE &amp; Window Functions</span>
+        <span class="badge">Python ETL</span>
+        <span class="badge">Power BI DAX</span>
+        <span class="badge green" id="etl-badge">ETL išvalyta: 60 150 → 59 539 įrašų</span>
+      </div>
+    </div>
+    <div class="filters">
+      <div class="filter-group">
+        <label for="f-year">Metai</label>
+        <select id="f-year">
+          <option value="ALL">Visi (2024–2025)</option>
+          <option value="2025">2025 m.</option>
+          <option value="2024">2024 m.</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="f-city">Parduotuvė / Miestas</label>
+        <select id="f-city"><option value="ALL">Visi miestai</option></select>
+      </div>
+      <div class="filter-group">
+        <label for="f-cat">Kategorija</label>
+        <select id="f-cat"><option value="ALL">Visos kategorijos</option></select>
+      </div>
+      <button class="reset-btn" id="reset-btn">Atstatyti</button>
+    </div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Grynosios pajamos</div>
+      <div class="kpi-value accent" id="kpi-rev">—</div>
+      <div class="kpi-sub" id="kpi-rev-sub">Atfiltruotas laikotarpis</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Bendrasis pelnas</div>
+      <div class="kpi-value green" id="kpi-profit">—</div>
+      <div class="kpi-sub" id="kpi-margin-sub">Marža: —</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Užsakymų skaičius</div>
+      <div class="kpi-value" id="kpi-orders">—</div>
+      <div class="kpi-sub" id="kpi-units-sub">Parduota vnt.: —</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Vidutinis krepšelis (AOV)</div>
+      <div class="kpi-value amber" id="kpi-aov">—</div>
+      <div class="kpi-sub">Pajamos / užsakymas</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Prarastos pajamos (Stockout)</div>
+      <div class="kpi-value red" id="kpi-stockout">—</div>
+      <div class="kpi-sub" id="kpi-stockout-sub">Savaitgalių dalis: —</div>
+    </div>
+  </section>
+
+  <section class="ai-panel">
+    <div class="ai-header">
+      <div class="ai-title">
+        <h2>✨ AI Duomenų Analitikas — Gyva situacijos interpretacija</h2>
+        <span class="ai-pill" id="ai-mode-pill">Režimas: Integruotas analitinis variklis</span>
+      </div>
+      <button class="ai-btn secondary" id="ai-settings-toggle">⚙️ Gemini / SQL API nustatymai</button>
+    </div>
+
+    <div class="ai-settings" id="ai-settings-box">
+      <div style="color:#94a3b8">
+        Pagal numatymą veikia integruotas duomenimis pagrįstas variklis (be API rakto). Norėdami prijungti tikrą LLM modelį, pasirinkite <strong>Gemini API</strong> (raktas saugomas tik naršyklės sesijoje) arba paleiskite <code>python scripts/ai_sql_analyst.py --serve</code>:
+      </div>
+      <div class="ai-settings-grid">
+        <div>
+          <label style="display:block;color:#94a3b8;font-size:0.72rem;margin-bottom:3px">ŠALTINIS</label>
+          <select id="ai-provider">
+            <option value="local">Integruotas analitinis variklis (be rakto)</option>
+            <option value="groq">Groq API (nemokamas — automatinis modelis)</option>
+            <option value="gemini">Google Gemini API (automatinis Free Tier modelis)</option>
+            <option value="backend">Python SQL + AI REST API (localhost:8000)</option>
+          </select>
+        </div>
+        <div style="flex:1;min-width:220px">
+          <label style="display:block;color:#94a3b8;font-size:0.72rem;margin-bottom:3px">API RAKTAS (Gemini arba Groq — saugomas tik sesijoje)</label>
+          <input type="password" id="ai-key" placeholder="AIzaSy... arba gsk_..." style="width:100%" />
+        </div>
+        <button class="ai-btn secondary" id="ai-save-settings">Taikyti</button>
+      </div>
+    </div>
+
+    <div class="ai-chips">
+      <button class="ai-chip" data-q="Apžvelk bendrą dabartinę situaciją ir svarbiausias rizikas">📊 Bendras situacijos vertinimas</button>
+      <button class="ai-chip" data-q="Kur prarandame daugiausiai pelno ir kokia nuolaidų įtaka?">💸 Kur prarandame pelną?</button>
+      <button class="ai-chip" data-q="Kokia prekių trūkumų (stockout) situacija ir ką keisti sandėlyje?">📦 Prekių trūkumai (Stockout)</button>
+      <button class="ai-chip" data-q="Kurios prekės ir parduotuvės veikia geriausiai, o kurios silpniausiai?">🏆 Geriausios ir silpniausios prekės</button>
+    </div>
+
+    <div class="ai-input-row">
+      <input type="text" id="ai-question" placeholder="Užduokite klausimą apie dabartinius filtruotus duomenis (pvz., „Ką pagerinti Klaipėdoje?“)" />
+      <button class="ai-btn" id="ai-ask-btn">Klausti AI</button>
+    </div>
+
+    <div class="ai-output" id="ai-output">Analizuojami duomenys...</div>
+  </section>
+
+  <section class="charts-grid">
+    <div class="card">
+      <h2>Mėnesinės pajamos ir bendroji marža (%)</h2>
+      <div class="card-sub">Sezoniškumo dinamika ir nuolaidų įtaka maržai šventiniais mėnesiais</div>
+      <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Nuolaidų lygio įtaka maržai (%)</h2>
+      <div class="card-sub">30–35 % nuolaidos generuoja neigiamą pelningumą (maržos erozija)</div>
+      <div class="chart-wrap"><canvas id="discountChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Pajamos ir pelnas pagal prekių kategoriją</h2>
+      <div class="card-sub">Elektronika generuoja didžiausią apyvartą, Namų apyvoka ir Apranga — aukštesnę maržą</div>
+      <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Parduotuvių palyginimas (Pajamos vs. Stockout nuostoliai)</h2>
+      <div class="card-sub">Klaipėdos ir Vilniaus parduotuvės patiria didžiausius prekių trūkumo nuostolius</div>
+      <div class="chart-wrap"><canvas id="storeChart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <div class="card">
+      <h2>TOP 10 prekių (SKU) pagal pajamas</h2>
+      <div class="card-sub">Dinamiškai atnaujinama pagal pasirinktus filtrus</div>
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Prekė</th>
+            <th>Kategorija</th>
+            <th class="num">Vnt.</th>
+            <th class="num">Pajamos</th>
+            <th class="num">Marža</th>
+          </tr>
+        </thead>
+        <tbody id="sku-table-body"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Pagrindinės verslo įžvalgos ir rekomendacijos</h2>
+      <div class="card-sub">Išvados, paremtos SQL analize ir ETL patikrintais duomenimis</div>
+      <div class="insight-item danger">
+        <strong>1. Maržos erozija taikant 30–35 % nuolaidas</strong>
+        <span>Užsakymai su 30–35 % nuolaida generuoja <strong>-74,5 tūkst. € nuostolį (-5,5 % marža)</strong>. Rekomenduojama apriboti maksimalią nuolaidą iki 20 % (išlaikant ~10,6 % teigiamą maržą) arba taikyti rinkinių (<em>bundle</em>) kainodarą.</span>
+      </div>
+      <div class="insight-item warn">
+        <strong>2. Savaitgalių prekių trūkumai Klaipėdoje ir Vilniuje</strong>
+        <span>Iš ~203 tūkst. € prarastų pajamų dėl prekių trūkumo net <strong>62 % tenka Klaipėdai (61 % savaitgaliais) ir Vilniui (55 % savaitgaliais)</strong>. Rekomenduojama perkelti sandėlio papildymo grafiką į ketvirtadienio vakarą.</span>
+      </div>
+      <div class="insight-item good">
+        <strong>3. +12,4 % metinis augimas ir aukščiausia marža Klaipėdoje</strong>
+        <span>2025 m. pajamos išaugo nuo 3,70 mln. € iki 4,16 mln. €, o Klaipėdos padalinys pasiekė aukščiausią bendrąją maržą tinkle (19,25 %).</span>
+      </div>
+      <div class="insight-item">
+        <strong>4. Duomenų kokybės automatizavimas (ETL)</strong>
+        <span>Python ETL vamzdynas automatiškai pašalino 263 dublikatus, 348 nevalidžius įrašus ir suvienodino 261 klaidingo formato datą prieš duomenų įkėlimą į SQL/BI.</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Baltijos Prekyba Retail Analytics Portfolio · Laurynas Staškevičius · SQL (PostgreSQL) + Python ETL + Power BI DAX + Chart.js
+  </footer>
+</div>
+
+<script>
+const DATA = window.RETAIL_DATA;
+const fmtEur = v => new Intl.NumberFormat('lt-LT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(v);
+const fmtNum = v => new Intl.NumberFormat('lt-LT').format(v);
+
+const fYear = document.getElementById('f-year');
+const fCity = document.getElementById('f-city');
+const fCat = document.getElementById('f-cat');
+
+DATA.cities.forEach(c => fCity.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`));
+DATA.categories.forEach(c => fCat.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`));
+
+document.getElementById('etl-badge').textContent =
+  `ETL išvalyta: ${fmtNum(DATA.etl_stats.raw_rows_read)} → ${fmtNum(DATA.etl_stats.clean_rows_written)} įrašų`;
+
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = 'rgba(148, 163, 184, 0.14)';
+
+let trendChart, discountChart, catChart, storeChart;
+
+function updateDashboard() {
+  const yr = fYear.value;
+  const city = fCity.value;
+  const cat = fCat.value;
+
+  let totalRev = 0, totalProfit = 0, totalQty = 0, totalOrders = 0;
+  const byMonth = {}, byCat = {}, byCity = {};
+
+  for (const [key, rev, profit, qty, orders] of DATA.sales_cube) {
+    const [ym, c, k] = key.split('|');
+    if (yr !== 'ALL' && !ym.startsWith(yr)) continue;
+    if (city !== 'ALL' && c !== city) continue;
+    if (cat !== 'ALL' && k !== cat) continue;
+
+    totalRev += rev; totalProfit += profit; totalQty += qty; totalOrders += orders;
+    if (!byMonth[ym]) byMonth[ym] = [0, 0];
+    byMonth[ym][0] += rev; byMonth[ym][1] += profit;
+
+    if (!byCat[k]) byCat[k] = [0, 0];
+    byCat[k][0] += rev; byCat[k][1] += profit;
+
+    if (!byCity[c]) byCity[c] = [0, 0];
+    byCity[c][0] += rev; byCity[c][1] += profit;
+  }
+
+  let stockLoss = 0, stockEvents = 0, stockWeekend = 0;
+  const stockByCity = {};
+  for (const [key, ev, loss, wk] of DATA.stockout_cube) {
+    const [y, c, k] = key.split('|');
+    if (yr !== 'ALL' && y !== yr) continue;
+    if (city !== 'ALL' && c !== city) continue;
+    if (cat !== 'ALL' && k !== cat) continue;
+    stockLoss += loss; stockEvents += ev; stockWeekend += wk;
+    stockByCity[c] = (stockByCity[c] || 0) + loss;
+  }
+
+  const margin = totalRev ? (100 * totalProfit / totalRev) : 0;
+  const aov = totalOrders ? (totalRev / totalOrders) : 0;
+  const wkPct = stockEvents ? (100 * stockWeekend / stockEvents) : 0;
+
+  document.getElementById('kpi-rev').textContent = fmtEur(totalRev);
+  document.getElementById('kpi-profit').textContent = fmtEur(totalProfit);
+  document.getElementById('kpi-margin-sub').textContent = `Bendroji marža: ${margin.toFixed(2)} %`;
+  document.getElementById('kpi-orders').textContent = fmtNum(totalOrders);
+  document.getElementById('kpi-units-sub').textContent = `Parduota vnt.: ${fmtNum(totalQty)}`;
+  document.getElementById('kpi-aov').textContent = fmtEur(aov);
+  document.getElementById('kpi-stockout').textContent = fmtEur(stockLoss);
+  document.getElementById('kpi-stockout-sub').textContent = `${stockEvents} atv. (${wkPct.toFixed(0)} % savaitgaliais)`;
+
+  // 1. Monthly Trend Chart
+  const months = Object.keys(byMonth).sort();
+  const mRev = months.map(m => Math.round(byMonth[m][0]));
+  const mMargin = months.map(m => byMonth[m][0] ? +(100 * byMonth[m][1] / byMonth[m][0]).toFixed(1) : 0);
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(document.getElementById('trendChart'), {
+    data: {
+      labels: months,
+      datasets: [
+        { type: 'bar', label: 'Pajamos (€)', data: mRev, backgroundColor: 'rgba(56, 189, 248, 0.72)', borderRadius: 4, yAxisID: 'y' },
+        { type: 'line', label: 'Marža (%)', data: mMargin, borderColor: '#34d399', backgroundColor: '#34d399', tension: 0.3, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { position: 'left', ticks: { callback: v => (v/1000)+'k €' } },
+        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v+'%' } }
+      }
+    }
+  });
+
+  // 2. Discount Impact Chart
+  const tiers = ['0%', '5–15%', '20%', '30–35%'];
+  const dAgg = { '0%': [0,0], '5–15%': [0,0], '20%': [0,0], '30–35%': [0,0] };
+  for (const [key, rev, profit] of DATA.discount_cube) {
+    const [y, c, k, t] = key.split('|');
+    if (yr !== 'ALL' && y !== yr) continue;
+    if (city !== 'ALL' && c !== city) continue;
+    if (cat !== 'ALL' && k !== cat) continue;
+    dAgg[t][0] += rev; dAgg[t][1] += profit;
+  }
+  const dMargins = tiers.map(t => dAgg[t][0] ? +(100 * dAgg[t][1] / dAgg[t][0]).toFixed(1) : 0);
+  if (discountChart) discountChart.destroy();
+  discountChart = new Chart(document.getElementById('discountChart'), {
+    type: 'bar',
+    data: {
+      labels: tiers,
+      datasets: [{
+        label: 'Bendroji marža (%)',
+        data: dMargins,
+        backgroundColor: dMargins.map(m => m < 0 ? 'rgba(248, 113, 113, 0.85)' : (m < 15 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(52, 211, 153, 0.85)')),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { ticks: { callback: v => v + '%' } } }
+    }
+  });
+
+  // 3. Category Chart
+  const cats = Object.keys(byCat).sort((a,b) => byCat[b][0] - byCat[a][0]);
+  if (catChart) catChart.destroy();
+  catChart = new Chart(document.getElementById('catChart'), {
+    type: 'bar',
+    data: {
+      labels: cats,
+      datasets: [
+        { label: 'Pajamos (€)', data: cats.map(c => Math.round(byCat[c][0])), backgroundColor: 'rgba(167, 139, 250, 0.78)', borderRadius: 4 },
+        { label: 'Pelnas (€)', data: cats.map(c => Math.round(byCat[c][1])), backgroundColor: 'rgba(52, 211, 153, 0.85)', borderRadius: 4 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      scales: { x: { ticks: { callback: v => (v/1000)+'k €' } } }
+    }
+  });
+
+  // 4. Store Chart
+  const cities = Object.keys(byCity).sort((a,b) => byCity[b][0] - byCity[a][0]);
+  if (storeChart) storeChart.destroy();
+  storeChart = new Chart(document.getElementById('storeChart'), {
+    type: 'bar',
+    data: {
+      labels: cities,
+      datasets: [
+        { label: 'Pajamos (€)', data: cities.map(c => Math.round(byCity[c][0])), backgroundColor: 'rgba(56, 189, 248, 0.75)', borderRadius: 4, yAxisID: 'y' },
+        { label: 'Stockout nuostolis (€)', data: cities.map(c => Math.round(stockByCity[c] || 0)), backgroundColor: 'rgba(248, 113, 113, 0.85)', borderRadius: 4, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { position: 'left', ticks: { callback: v => (v/1000)+'k €' } },
+        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => (v/1000)+'k €' } }
+      }
+    }
+  });
+
+  // 5. Top 10 SKU Table
+  const skuAgg = {};
+  for (const [key, rev, profit, qty] of DATA.sku_cube) {
+    const [y, c, pid] = key.split('|');
+    if (yr !== 'ALL' && y !== yr) continue;
+    if (city !== 'ALL' && c !== city) continue;
+    const p = DATA.products[pid];
+    if (cat !== 'ALL' && p.category !== cat) continue;
+    if (!skuAgg[pid]) skuAgg[pid] = [0, 0, 0];
+    skuAgg[pid][0] += rev; skuAgg[pid][1] += profit; skuAgg[pid][2] += qty;
+  }
+  const allSkusSorted = Object.entries(skuAgg).sort((a,b) => b[1][0] - a[1][0]);
+  const topSkus = allSkusSorted.slice(0, 10);
+  const lowestMarginSku = [...allSkusSorted]
+    .filter(([, [r]]) => r > 0)
+    .sort((a,b) => (a[1][1]/a[1][0]) - (b[1][1]/b[1][0]))[0];
+  const tbody = document.getElementById('sku-table-body');
+  tbody.innerHTML = topSkus.map(([pid, [rev, prof, qty]]) => {
+    const p = DATA.products[pid];
+    const m = rev ? (100 * prof / rev) : 0;
+    const mColor = m < 10 ? '#f87171' : (m < 20 ? '#fbbf24' : '#34d399');
+    return `<tr>
+      <td><code>${pid}</code></td>
+      <td>${p.name}</td>
+      <td style="color:#94a3b8">${p.category}</td>
+      <td class="num">${fmtNum(qty)}</td>
+      <td class="num"><strong>${fmtEur(rev)}</strong></td>
+      <td class="num" style="color:${mColor};font-weight:600">${m.toFixed(1)} %</td>
+    </tr>`;
+  }).join('');
+
+  // Store live context for AI Analyst
+  window.CURRENT_CTX = {
+    filters: { year: yr, city, category: cat },
+    kpis: {
+      net_revenue: Math.round(totalRev),
+      gross_profit: Math.round(totalProfit),
+      margin_pct: +margin.toFixed(2),
+      orders: totalOrders,
+      units: totalQty,
+      aov: Math.round(aov),
+    },
+    discounts: tiers.map((t, i) => ({
+      tier: t,
+      revenue: Math.round(dAgg[t][0]),
+      profit: Math.round(dAgg[t][1]),
+      margin_pct: dMargins[i],
+    })),
+    stockouts: {
+      events: stockEvents,
+      lost_revenue: Math.round(stockLoss),
+      weekend_share_pct: +wkPct.toFixed(1),
+      top_city: Object.entries(stockByCity).sort((a,b) => b[1] - a[1])[0] || null,
+    },
+    top_city: cities[0] ? { city: cities[0], revenue: Math.round(byCity[cities[0]][0]) } : null,
+    top_cat: cats[0] ? { category: cats[0], revenue: Math.round(byCat[cats[0]][0]) } : null,
+    top_sku: topSkus[0] ? { name: DATA.products[topSkus[0][0]].name, revenue: Math.round(topSkus[0][1][0]), margin: +(100*topSkus[0][1][1]/topSkus[0][1][0]).toFixed(1) } : null,
+    worst_sku: lowestMarginSku ? { name: DATA.products[lowestMarginSku[0]].name, revenue: Math.round(lowestMarginSku[1][0]), margin: +(100*lowestMarginSku[1][1]/lowestMarginSku[1][0]).toFixed(1) } : null,
+  };
+
+  runAiAnalyst('Apžvelk bendrą dabartinę situaciją ir svarbiausias rizikas', true);
+}
+
+// === AI Analyst Engine (Local Grounded + Optional Live Gemini API + Optional Python SQL API) ===
+const aiOutput = document.getElementById('ai-output');
+const aiInput = document.getElementById('ai-question');
+const aiModePill = document.getElementById('ai-mode-pill');
+const aiSettingsBox = document.getElementById('ai-settings-box');
+const aiProviderEl = document.getElementById('ai-provider');
+const aiKeyEl = document.getElementById('ai-key');
+
+aiKeyEl.value = sessionStorage.getItem('retail_gemini_key') || '';
+aiProviderEl.value = sessionStorage.getItem('retail_ai_provider') || 'local';
+
+function updateModePill() {
+  const mode = aiProviderEl.value;
+  if (mode === 'gemini') aiModePill.textContent = 'Režimas: Google Gemini API (Live)';
+  else if (mode === 'groq') aiModePill.textContent = 'Režimas: Groq API (Live)';
+  else if (mode === 'backend') aiModePill.textContent = 'Režimas: Python SQL + AI API (localhost:8000)';
+  else aiModePill.textContent = 'Režimas: Integruotas analitinis variklis';
+}
+updateModePill();
+
+document.getElementById('ai-settings-toggle').addEventListener('click', () => {
+  aiSettingsBox.classList.toggle('open');
+});
+document.getElementById('ai-save-settings').addEventListener('click', () => {
+  cachedGeminiModel = null;
+  cachedGroqModel = null;
+  sessionStorage.setItem('retail_ai_provider', aiProviderEl.value);
+  sessionStorage.setItem('retail_gemini_key', aiKeyEl.value.trim());
+  updateModePill();
+  aiSettingsBox.classList.remove('open');
+  runAiAnalyst(aiInput.value.trim() || 'Apžvelk bendrą dabartinę situaciją ir svarbiausias rizikas', false);
+});
+
+function buildLocalGroundedAnswer(ctx, question) {
+  const q = question.toLowerCase();
+  const k = ctx.kpis;
+  const st = ctx.stockouts;
+  const heavyDisc = ctx.discounts.find(d => d.tier === '30–35%');
+  const midDisc = ctx.discounts.find(d => d.tier === '5–15%');
+  const scopeLabel = [
+    ctx.filters.city === 'ALL' ? 'Visi miestai' : ctx.filters.city,
+    ctx.filters.category === 'ALL' ? 'Visos kategorijos' : ctx.filters.category,
+    ctx.filters.year === 'ALL' ? '2024–2025 m.' : ctx.filters.year + ' m.'
+  ].join(' · ');
+
+  const bullets = [];
+  if (q.includes('peln') || q.includes('nuolaid') || q.includes('nuostol') || q.includes('marž')) {
+    bullets.push(`Pasirinkto pjūvio (<strong>${scopeLabel}</strong>) bendroji marža yra <strong>${k.margin_pct} %</strong> (${fmtEur(k.gross_profit)} pelnas iš ${fmtEur(k.net_revenue)} pajamų).`);
+    if (heavyDisc && heavyDisc.profit < 0) {
+      bullets.push(`<strong>Didžiausias pelno praradimas:</strong> 30–35 % nuolaidų lygis sugeneravo <strong>${fmtEur(heavyDisc.profit)} nuostolį (${heavyDisc.margin_pct} % marža)</strong> iš ${fmtEur(heavyDisc.revenue)} apyvartos.`);
+    }
+    if (midDisc) {
+      bullets.push(`Palyginimui, 5–15 % nuolaidos išlaiko sveiką <strong>${midDisc.margin_pct} % maržą</strong> (${fmtEur(midDisc.profit)} pelnas).`);
+    }
+    bullets.push(`<strong>Rekomendacija:</strong> nustatyti 20 % maksimalios nuolaidos lubas arba taikyti rinkinių kainodarą žemesnės maržos kategorijoms.`);
+  } else if (q.includes('stockout') || q.includes('trūkum') || q.includes('atsarg') || q.includes('sandėl')) {
+    bullets.push(`Pasirinktame pjūvyje (<strong>${scopeLabel}</strong>) užfiksuota <strong>${st.events} prekių trūkumo atvejų</strong>, lėmusių apie <strong>${fmtEur(st.lost_revenue)}</strong> prarastų pajamų.`);
+    bullets.push(`Net <strong>${st.weekend_share_pct} %</strong> šių trūkumų įvyko savaitgaliais, kai pirkėjų srautas didžiausias.`);
+    if (st.top_city) {
+      bullets.push(`Didžiausius nuostolius patyrė <strong>${st.top_city[0]}</strong> (${fmtEur(st.top_city[1])}).`);
+    }
+    bullets.push(`<strong>Rekomendacija:</strong> automatizuoti atsargų papildymo užsakymus ketvirtadieniais TOP 10 paklausiausioms prekėms.`);
+  } else if (q.includes('geriaus') || q.includes('silpniaus') || q.includes('prek') || q.includes('sku') || q.includes('parduotuv')) {
+    if (ctx.top_city) bullets.push(`Apyvartos lyderė šiame pjūvyje: <strong>${ctx.top_city.city}</strong> (${fmtEur(ctx.top_city.revenue)}).`);
+    if (ctx.top_cat) bullets.push(`Didžiausia prekių kategorija: <strong>${ctx.top_cat.category}</strong> (${fmtEur(ctx.top_cat.revenue)}).`);
+    if (ctx.top_sku) bullets.push(`TOP prekė pagal pajamas: <strong>${ctx.top_sku.name}</strong> (${fmtEur(ctx.top_sku.revenue)}, marža ${ctx.top_sku.margin} %).`);
+    if (ctx.worst_sku) bullets.push(`Žemiausios maržos prekė: <strong>${ctx.worst_sku.name}</strong> (tik <strong>${ctx.worst_sku.margin} % marža</strong>) — verta peržiūrėti jos akcijas ir savikainą.`);
+  } else {
+    bullets.push(`<strong>Situacija (${scopeLabel}):</strong> pajamos siekia <strong>${fmtEur(k.net_revenue)}</strong>, pelnas — <strong>${fmtEur(k.gross_profit)}</strong> (marža <strong>${k.margin_pct} %</strong>, vid. krepšelis <strong>${fmtEur(k.aov)}</strong>).`);
+    if (heavyDisc && heavyDisc.profit < 0) {
+      bullets.push(`<strong>Pagrindinė rizika #1 (Nuolaidos):</strong> 30–35 % nuolaidos „suvalgo“ pelną (<strong>${fmtEur(heavyDisc.profit)}</strong> nuostolis, <strong>${heavyDisc.margin_pct} %</strong> marža).`);
+    }
+    if (st.lost_revenue > 0) {
+      bullets.push(`<strong>Pagrindinė rizika #2 (Atsargos):</strong> prekių trūkumai kainavo <strong>${fmtEur(st.lost_revenue)}</strong> prarastų pajamų (<strong>${st.weekend_share_pct} %</strong> savaitgaliais).`);
+    }
+    if (ctx.top_sku && ctx.worst_sku) {
+      bullets.push(`<strong>Greitas veiksmas:</strong> apsaugokite <em>${ctx.top_sku.name}</em> likučius prieš savaitgalį ir apribokite akcijas žemiausios maržos prekei <em>${ctx.worst_sku.name}</em> (${ctx.worst_sku.margin} %).`);
+    }
+  }
+  return `<div><strong>🤖 AI Analitiko įžvalga</strong> <span style="color:#94a3b8;font-size:0.8rem">(${scopeLabel})</span></div><ul>${bullets.map(b => `<li>${b}</li>`).join('')}</ul>`;
+}
+
+function escapeAndFormatMarkdown(text) {
+  const safe = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return safe
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+let cachedGeminiModel = null;
+let cachedGroqModel = null;
+
+async function getGroqCandidateModels(key) {
+  if (cachedGroqModel) return [cachedGroqModel];
+  const resp = await fetch('https://api.groq.com/openai/v1/models', {
+    headers: { 'Authorization': `Bearer ${key}` },
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.error?.message || `Groq Models HTTP ${resp.status}`);
+  const models = (data.data || [])
+    .map(m => m.id)
+    .filter(id => !/(whisper|guard|safeguard|orpheus|allam|tts|embedding)/i.test(id));
+  const score = id => {
+    const n = id.toLowerCase();
+    if (n.includes('gpt-oss-120b')) return 100;
+    if (n.includes('llama') && n.includes('70b')) return 95;
+    if (n.includes('qwen')) return 90;
+    if (n.includes('gpt-oss-20b')) return 85;
+    return 50;
+  };
+  const ranked = [...new Set(models)].sort((a, b) => score(b) - score(a));
+  if (!ranked.length) throw new Error('Šiam Groq API raktui nerasta aktyvių teksto modelių.');
+  return ranked.slice(0, 5);
+}
+
+async function callGroqWithFallback(key, prompt) {
+  const candidates = await getGroqCandidateModels(key);
+  let lastErr = null;
+  for (const modelId of candidates) {
+    const resp = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: modelId,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.3,
+      }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok) {
+      cachedGroqModel = modelId;
+      const text = data.choices?.[0]?.message?.content || 'Nepavyko gauti atsakymo.';
+      return { modelId, text };
+    }
+    lastErr = data.error?.message || `Groq HTTP ${resp.status}`;
+    if (resp.status !== 404 && resp.status !== 429) break;
+  }
+  cachedGroqModel = null;
+  throw new Error(lastErr || 'Nepavyko prijungti Groq modelio.');
+}
+
+async function getGeminiCandidateModels(key) {
+  if (cachedGeminiModel) return [cachedGeminiModel];
+  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw new Error(data.error?.message || `Models HTTP ${resp.status}`);
+  }
+  const models = (data.models || [])
+    .filter(m =>
+      (m.supportedGenerationMethods || []).includes('generateContent') &&
+      /gemini/i.test(m.name) &&
+      !/(embedding|imagen|veo|tts|audio|robotics|computer-use|image|omni|thinking)/i.test(m.name)
+    )
+    .map(m => m.name);
+
+  // Rank standard Free-Tier-friendly Flash models first (flash-lite, flash-latest, 2.5/2.0 flash)
+  const score = name => {
+    const n = name.toLowerCase();
+    if (n.includes('flash-lite') && !n.includes('preview')) return 100;
+    if (n.includes('flash-latest')) return 95;
+    if (n.includes('flash-lite')) return 90;
+    if (n.includes('2.5-flash') && !n.includes('preview')) return 85;
+    if (n.includes('2.0-flash') && !n.includes('exp')) return 80;
+    if (n.includes('flash') && !n.includes('exp') && !n.includes('preview')) return 75;
+    if (n.includes('flash')) return 60;
+    return 30;
+  };
+  const ranked = [...new Set(models)].sort((a, b) => score(b) - score(a));
+  if (!ranked.length) throw new Error('Šiam API raktui nerasta aktyvių Gemini generateContent modelių.');
+  return ranked.slice(0, 6);
+}
+
+async function callGeminiWithFallback(key, prompt) {
+  const candidates = await getGeminiCandidateModels(key);
+  let lastErr = null;
+  for (const modelName of candidates) {
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/${modelName}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (resp.ok) {
+      cachedGeminiModel = modelName;
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Nepavyko gauti atsakymo.';
+      return { modelName, text };
+    }
+    lastErr = data.error?.message || `Gemini API HTTP ${resp.status}`;
+    // If invalid key (400/401/403), stop immediately; on 404/429 try next free-tier model
+    if (resp.status !== 404 && resp.status !== 429) break;
+  }
+  cachedGeminiModel = null;
+  throw new Error(lastErr || 'Nepavyko rasti laisvo Free Tier Gemini modelio.');
+}
+
+async function runAiAnalyst(question, isAutoRefresh) {
+  const ctx = window.CURRENT_CTX;
+  if (!ctx) return;
+  const provider = aiProviderEl.value;
+  const key = aiKeyEl.value.trim();
+
+  // On automatic filter change, stay instant unless user explicitly clicked Ask with external API
+  if (provider === 'local' || (isAutoRefresh && (provider === 'gemini' || provider === 'groq') && !key)) {
+    aiOutput.innerHTML = buildLocalGroundedAnswer(ctx, question);
+    return;
+  }
+
+  const labelMap = { gemini: 'Google Gemini API', groq: 'Groq API (Llama 3.3)', backend: 'Python SQL + AI serverio' };
+  aiOutput.innerHTML = `<span style="color:#38bdf8">⏳ Jungiamasi prie ${labelMap[provider] || provider} ir analizuojami duomenys...</span>`;
+
+  try {
+    const prompt = `Tu esi vyresnysis mažmeninės prekybos duomenų analitikas. Remkis TIK šiais tiksliais filtruotais duomenimis (neišgalvok skaičių). Atsakyk trumpai ir konkrečiai lietuvių kalba per 4 punktus su aiškiomis verslo rekomendacijomis.\n\nKlausimas: ${question}\n\nDuomenys (JSON): ${JSON.stringify(ctx)}`;
+
+    if (provider === 'backend') {
+      const resp = await fetch('http://localhost:8000/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          year: ctx.filters.year,
+          city: ctx.filters.city,
+          category: ctx.filters.category,
+          question,
+          api_key: key || undefined,
+        }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      aiOutput.innerHTML = `<div><strong>🤖 Python SQL + AI Analitikas</strong> <span style="color:#34d399;font-size:0.78rem">[${data.mode}]</span></div><div style="margin-top:6px">${escapeAndFormatMarkdown(data.answer)}</div>`;
+    } else if (provider === 'gemini') {
+      if (!key) {
+        aiOutput.innerHTML = `<span style="color:#fbbf24">Įveskite Gemini API raktą nustatymuose (⚙️) arba naudokite integruotą variklį.</span><br><br>` + buildLocalGroundedAnswer(ctx, question);
+        return;
+      }
+      const { modelName, text } = await callGeminiWithFallback(key, prompt);
+      const shortModel = modelName.replace(/^models\//, '');
+      aiModePill.textContent = `Režimas: Google Gemini (${shortModel})`;
+      aiOutput.innerHTML = `<div><strong>✨ Google Gemini (${shortModel} · Live)</strong></div><div style="margin-top:6px">${escapeAndFormatMarkdown(text)}</div>`;
+    } else if (provider === 'groq') {
+      if (!key) {
+        aiOutput.innerHTML = `<span style="color:#fbbf24">Įveskite nemokamą Groq API raktą (<code>gsk_...</code> iš console.groq.com/keys) nustatymuose (⚙️).</span><br><br>` + buildLocalGroundedAnswer(ctx, question);
+        return;
+      }
+      const { modelId, text } = await callGroqWithFallback(key, prompt);
+      aiModePill.textContent = `Režimas: Groq · ${modelId} (Live)`;
+      aiOutput.innerHTML = `<div><strong>⚡ Groq · ${modelId} (Live)</strong></div><div style="margin-top:6px">${escapeAndFormatMarkdown(text)}</div>`;
+    }
+  } catch (err) {
+    aiOutput.innerHTML = `<div style="color:#fbbf24;margin-bottom:8px;font-size:0.82rem">⚠️ Nepavyko prisijungti prie išorinio API (${err.message}) — rodoma integruoto variklio analizė:</div>` + buildLocalGroundedAnswer(ctx, question);
+  }
+}
+
+document.getElementById('ai-ask-btn').addEventListener('click', () => {
+  const q = aiInput.value.trim() || 'Apžvelk bendrą dabartinę situaciją ir svarbiausias rizikas';
+  runAiAnalyst(q, false);
+});
+aiInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const q = aiInput.value.trim() || 'Apžvelk bendrą dabartinę situaciją ir svarbiausias rizikas';
+    runAiAnalyst(q, false);
+  }
+});
+document.querySelectorAll('.ai-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    aiInput.value = btn.dataset.q;
+    runAiAnalyst(btn.dataset.q, false);
+  });
+});
+
+[fYear, fCity, fCat].forEach(el => el.addEventListener('change', updateDashboard));
+document.getElementById('reset-btn').addEventListener('click', () => {
+  fYear.value = 'ALL'; fCity.value = 'ALL'; fCat.value = 'ALL';
+  updateDashboard();
+});
+
+updateDashboard();
+</script>
+</body>
+</html>
